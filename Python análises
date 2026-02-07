@@ -1,0 +1,283 @@
+# An-lise-de-Dados-com-Python
+# =====================================================
+# Análise de Vendas Mensais
+# Autor: MiniMax-M2.1
+# Descrição: Script para análise e visualização de dados de vendas
+# =====================================================
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import os
+from datetime import datetime
+
+
+class AnaliseVendas:
+    """
+    Classe para análise e visualização de dados de vendas.
+    """
+    
+    def __init__(self, arquivo_csv):
+        """
+        Inicializa a classe com o caminho do arquivo CSV.
+        
+        Args:
+            arquivo_csv (str): Caminho do arquivo CSV com os dados de vendas.
+        """
+        self.arquivo_csv = arquivo_csv
+        self.dados = None
+        self.meses_ordem = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+                           'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+    
+    def carregar_dados(self):
+        """
+        Carrega os dados do arquivo CSV com tratamento de erros.
+        
+        Returns:
+            bool: True se os dados foram carregados com sucesso, False caso contrário.
+        """
+        try:
+            # Verifica se o arquivo existe
+            if not os.path.exists(self.arquivo_csv):
+                print(f"❌ Erro: Arquivo '{self.arquivo_csv}' não encontrado.")
+                return False
+            
+            # Carrega os dados
+            self.dados = pd.read_csv(self.arquivo_csv)
+            
+            # Verifica se as colunas necessárias existem
+            if 'mes' not in self.dados.columns or 'vendas' not in self.dados.columns:
+                print("❌ Erro: O arquivo CSV deve conter as colunas 'mes' e 'vendas'.")
+                return False
+            
+            # Converte a coluna de meses para categoria ordenada
+            self.dados['mes'] = pd.Categorical(
+                self.dados['mes'], 
+                categories=self.meses_ordem, 
+                ordered=True
+            )
+            
+            print("✅ Dados carregados com sucesso!")
+            return True
+            
+        except Exception as e:
+            print(f"❌ Erro ao carregar dados: {e}")
+            return False
+    
+    def exibir_estatisticas(self):
+        """
+        Exibe estatísticas descritivas dos dados de vendas.
+        """
+        if self.dados is None:
+            print("❌ Nenhum dado carregado. Execute carregar_dados() primeiro.")
+            return
+        
+        print("\n" + "="*50)
+        print("📊 ESTATÍSTICAS DESCRITIVAS")
+        print("="*50)
+        print(f"\n📈 Resumo dos Dados:")
+        print(f"   • Total de registros: {len(self.dados)}")
+        print(f"   • Período: {self.dados['mes'].min()} a {self.dados['mes'].max()}")
+        print(f"   • Total de vendas: {self.dados['vendas'].sum():,}")
+        print(f"   • Média mensal: {self.dados['vendas'].mean():.2f}")
+        print(f"   • Mediana: {self.dados['vendas'].median():.2f}")
+        print(f"   • Desvio padrão: {self.dados['vendas'].std():.2f}")
+        print(f"   • Venda mínima: {self.dados['vendas'].min():,}")
+        print(f"   • Venda máxima: {self.dados['vendas'].max():,}")
+        
+        print(f"\n📋 Estatísticas Detalhadas:")
+        print(self.dados.describe())
+        
+        # Identifica o melhor e pior mês
+        mes_melhor = self.dados.loc[self.dados['vendas'].idxmax()]
+        mes_pior = self.dados.loc[self.dados['vendas'].idxmin()]
+        
+        print(f"\n🏆 Melhor Mês: {mes_melhor['mes']} ({mes_melhor['vendas']:,} vendas)")
+        print(f"📉 Pior Mês: {mes_pior['mes']} ({mes_pior['vendas']:,} vendas)")
+    
+    def criar_grafico(self, salvar=False):
+        """
+        Cria e exibe um gráfico de linha com os dados de vendas.
+        
+        Args:
+            salvar (bool): Se True, salva o gráfico como imagem.
+        """
+        if self.dados is None:
+            print("❌ Nenhum dado carregado. Execute carregar_dados() primeiro.")
+            return
+        
+        # Configura o estilo do gráfico
+        plt.style.use('seaborn-v0_8-whitegrid')
+        fig, ax = plt.subplots(figsize=(12, 6))
+        
+        # Cria o gráfico de linha
+        ax.plot(self.dados['mes'], self.dados['vendas'], 
+                marker='o', markersize=10, linewidth=2.5,
+                color='#2E86AB', label='Vendas')
+        
+        # Adiciona valores em cada ponto
+        for i, (mes, venda) in enumerate(zip(self.dados['mes'], self.dados['vendas'])):
+            ax.annotate(f'{venda}', 
+                       (mes, venda), 
+                       textcoords="offset points", 
+                       xytext=(0, 12), 
+                       ha='center',
+                       fontsize=11,
+                       fontweight='bold')
+        
+        # Personaliza o gráfico
+        ax.set_xlabel('Mês', fontsize=12, fontweight='bold')
+        ax.set_ylabel('Vendas', fontsize=12, fontweight='bold')
+        ax.set_title('📈 Vendas por Mês', fontsize=16, fontweight='bold', pad=20)
+        
+        # Adiciona grade
+        ax.grid(True, linestyle='--', alpha=0.7)
+        
+        # Ajusta layout
+        plt.tight_layout()
+        
+        # Salva o gráfico se solicitado
+        if salvar:
+            nome_arquivo = f'grafico_vendas_{datetime.now().strftime("%Y%m%d_%H%M%S")}.png'
+            plt.savefig(nome_arquivo, dpi=300, bbox_inches='tight')
+            print(f"✅ Gráfico salvo como '{nome_arquivo}'")
+        
+        # Exibe o gráfico
+        plt.show()
+    
+    def criar_grafico_barras(self, salvar=False):
+        """
+        Cria e exibe um gráfico de barras com os dados de vendas.
+        
+        Args:
+            salvar (bool): Se True, salva o gráfico como imagem.
+        """
+        if self.dados is None:
+            print("❌ Nenhum dado carregado. Execute carregar_dados() primeiro.")
+            return
+        
+        # Configura o estilo do gráfico
+        plt.style.use('seaborn-v0_8-whitegrid')
+        fig, ax = plt.subplots(figsize=(12, 6))
+        
+        # Define cores baseadas no valor (cores mais escuras para valores maiores)
+        cores = plt.cm.Blues([(v - self.dados['vendas'].min()) / 
+                             (self.dados['vendas'].max() - self.dados['vendas'].min()) 
+                             for v in self.dados['vendas']])
+        
+        # Cria o gráfico de barras
+        bars = ax.bar(self.dados['mes'], self.dados['vendas'], color=cores, edgecolor='navy')
+        
+        # Adiciona valores em cada barra
+        for bar, venda in zip(bars, self.dados['vendas']):
+            ax.annotate(f'{venda}',
+                       (bar.get_x() + bar.get_width()/2, bar.get_height()),
+                       textcoords="offset points",
+                       xytext=(0, 5),
+                       ha='center',
+                       fontsize=11,
+                       fontweight='bold')
+        
+        # Personaliza o gráfico
+        ax.set_xlabel('Mês', fontsize=12, fontweight='bold')
+        ax.set_ylabel('Vendas', fontsize=12, fontweight='bold')
+        ax.set_title('📊 Vendas por Mês (Gráfico de Barras)', fontsize=16, fontweight='bold', pad=20)
+        
+        # Ajusta layout
+        plt.tight_layout()
+        
+        # Salva o gráfico se solicitado
+        if salvar:
+            nome_arquivo = f'grafico_barras_{datetime.now().strftime("%Y%m%d_%H%M%S")}.png'
+            plt.savefig(nome_arquivo, dpi=300, bbox_inches='tight')
+            print(f"✅ Gráfico salvo como '{nome_arquivo}'")
+        
+        # Exibe o gráfico
+        plt.show()
+    
+    def exportar_relatorio(self, nome_arquivo='relatorio_vendas.txt'):
+        """
+        Exporta um relatório completo dos dados de vendas.
+        
+        Args:
+            nome_arquivo (str): Nome do arquivo de relatório.
+        """
+        if self.dados is None:
+            print("❌ Nenhum dado carregado. Execute carregar_dados() primeiro.")
+            return
+        
+        try:
+            with open(nome_arquivo, 'w', encoding='utf-8') as f:
+                f.write("="*60 + "\n")
+                f.write("📊 RELATÓRIO DE VENDAS\n")
+                f.write("="*60 + "\n\n")
+                f.write(f"Data de Geração: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}\n\n")
+                
+                f.write("📈 RESUMO EXECUTIVO\n")
+                f.write("-"*40 + "\n")
+                f.write(f"Total de Registros: {len(self.dados)}\n")
+                f.write(f"Período: {self.dados['mes'].min()} a {self.dados['mes'].max()}\n")
+                f.write(f"Total de Vendas: {self.dados['vendas'].sum():,}\n")
+                f.write(f"Média Mensal: {self.dados['vendas'].mean():.2f}\n")
+                f.write(f"Mediana: {self.dados['vendas'].median():.2f}\n")
+                f.write(f"Desvio Padrão: {self.dados['vendas'].std():.2f}\n")
+                f.write(f"Venda Mínima: {self.dados['vendas'].min():,}\n")
+                f.write(f"Venda Máxima: {self.dados['vendas'].max():,}\n\n")
+                
+                f.write("📋 DADOS COMPLETOS\n")
+                f.write("-"*40 + "\n")
+                f.write(self.dados.to_string(index=False) + "\n\n")
+                
+                f.write("🏆 DESTAQUES\n")
+                f.write("-"*40 + "\n")
+                mes_melhor = self.dados.loc[self.dados['vendas'].idxmax()]
+                mes_pior = self.dados.loc[self.dados['vendas'].idxmin()]
+                f.write(f"Melhor Mês: {mes_melhor['mes']} ({mes_melhor['vendas']:,} vendas)\n")
+                f.write(f"Pior Mês: {mes_pior['mes']} ({mes_pior['vendas']:,} vendas)\n")
+            
+            print(f"✅ Relatório exportado com sucesso: '{nome_arquivo}'")
+            
+        except Exception as e:
+            print(f"❌ Erro ao exportar relatório: {e}")
+
+
+def main():
+    """
+    Função principal que executa a análise de vendas.
+    """
+    print("="*60)
+    print("🚀 ANÁLISE DE VENDAS")
+    print("="*60 + "\n")
+    
+    # Inicializa a análise
+    analise = AnaliseVendas("vendas.csv")
+    
+    # Carrega os dados
+    if not analise.carregar_dados():
+        return
+    
+    # Exibe estatísticas
+    analise.exibir_estatisticas()
+    
+    # Cria gráficos
+    print("\n" + "="*50)
+    print("📊 GERANDO GRÁFICOS")
+    print("="*50)
+    
+    print("\n📈 Gráfico de Linha:")
+    analise.criar_grafico(salvar=True)
+    
+    print("\n📊 Gráfico de Barras:")
+    analise.criar_grafico_barras(salvar=True)
+    
+    # Exporta relatório
+    print("\n" + "="*50)
+    print("📄 EXPORTANDO RELATÓRIO")
+    print("="*50)
+    analise.exportar_relatorio()
+    
+    print("\n✅ Análise concluída com sucesso!")
+
+
+# Executa a análise
+if __name__ == "__main__":
+    main()
